@@ -101,4 +101,12 @@ if [ -f "$MARKER" ]; then
     export SOLIDINVOICE_INSTALLED=1
 fi
 
+if [ -n "${SI_DEBUG:-}" ]; then
+    echo "SI_DEBUG config dir:"; ls -la /etc/solidinvoice
+    /usr/local/bin/solidinvoice console doctrine:query:sql \
+        "SELECT email, enabled, verified FROM users" --no-ansi || true
+    /usr/local/bin/solidinvoice console solidinvoice:is-installed --no-ansi \
+        && echo "SI_DEBUG is-installed: yes" || echo "SI_DEBUG is-installed: no"
+fi
+
 exec /usr/local/bin/solidinvoice run --disable-https
