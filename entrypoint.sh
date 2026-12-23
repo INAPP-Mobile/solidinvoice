@@ -26,6 +26,12 @@ MARKER=/etc/solidinvoice/.railway-installed
 
 if [ -f "$MARKER" ]; then
     echo "SolidInvoice already installed; skipping CLI installer."
+    # Apply any pending migrations (version bumps, or a database
+    # volume that was recreated under an existing config volume).
+    # Idempotent; failure is non-fatal — the server still starts.
+    /usr/local/bin/solidinvoice console doctrine:migrations:migrate \
+        --no-interaction --allow-no-migration --no-ansi || \
+        echo "WARNING: database migrations did not complete."
 else
     echo "Waiting for Postgres at ${PG_HOST:-postgres}:5432..."
     attempt=1
