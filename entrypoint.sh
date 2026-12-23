@@ -5,9 +5,14 @@
 #    binary's own port knob; default 8765).
 # 2. On first boot, run upstream's CLI installer against the
 #    Postgres companion so there is no web wizard: admin user is
-#    created with the generated ADMIN_PASSWORD. Postgres may not
-#    be accepting connections yet, so retry for a few minutes.
-#    `solidinvoice:is-installed` makes this a no-op on redeploys.
+#    created with the generated ADMIN_PASSWORD.
+#    - Wait for Postgres to accept TCP connections first: an
+#      installer attempt against a not-ready database can write
+#      partial config (the app then reports "installed" while
+#      still serving the web wizard — proven in e2e 2026-12-23).
+#    - Gate on our own success marker on the volume, not on
+#      `solidinvoice:is-installed`, for the same reason. The
+#      marker is only written after the installer exits 0.
 #    If the installer still fails, start the server anyway — the
 #    web wizard remains as the fallback first-run path.
 # 3. Exec the server with --disable-https (Railway's edge
@@ -17,17 +22,29 @@ set -u
 
 export SOLIDINVOICE_PORT="${PORT:-8765}"
 mkdir -p /etc/solidinvoice
+MARKER=/etc/solidinvoice/.railway-installed
 
-if /usr/local/bin/solidinvoice console solidinvoice:is-installed --no-ansi --no-interaction >/dev/null 2>&1; then
+if [ -f "$MARKER" ]; then
     echo "SolidInvoice already installed; skipping CLI installer."
 else
-    echo "SolidInvoice not installed yet; running CLI installer..."
+    echo "Waiting for Postgres at ${PG_HOST:-postgres}:5432..."
+    attempt=1
+    while [ "$attempt" -le 60 ]; do
+        if nc -z -w 2 "${PG_HOST:-postgres}" 5432 2>/dev/null; then
+            echo "Postgres is accepting connections."
+            break
+        fi
+        attempt=$((attempt + 1))
+        sleep 5
+    done
+
+    echo "Running SolidInvoice CLI installer..."
     APP_URL_ARG=""
     if [ -n "${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
         APP_URL_ARG="--application-url=https://${RAILWAY_PUBLIC_DOMAIN}"
     fi
     attempt=1
-    while [ "$attempt" -le 60 ]; do
+    while [ "$attempt" -le 30 ]; do
         # shellcheck disable=SC2086
         if /usr/local/bin/solidinvoice console solidinvoice:install \
             --database-driver=pdo_pgsql \
@@ -43,13 +60,14 @@ else
             $APP_URL_ARG \
             --no-interaction --no-ansi; then
             echo "SolidInvoice CLI installer succeeded."
+            touch "$MARKER"
             break
         fi
-        echo "Installer attempt $attempt failed (database may not be ready); retrying in 5s..."
+        echo "Installer attempt $attempt failed; retrying in 10s..."
         attempt=$((attempt + 1))
-        sleep 5
+        sleep 10
     done
-    if [ "$attempt" -gt 60 ]; then
+    if [ ! -f "$MARKER" ]; then
         echo "WARNING: CLI installer did not succeed; starting server so the web wizard can be used."
     fi
 fi
