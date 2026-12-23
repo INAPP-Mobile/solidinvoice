@@ -103,11 +103,8 @@ fi
 
 if [ -n "${SI_DEBUG:-}" ]; then
     echo "SI_DEBUG config dir:"; ls -la /etc/solidinvoice
-    /usr/local/bin/solidinvoice console doctrine:query:sql \
-        "SELECT email, enabled, verified FROM users" --no-ansi || true
-    /usr/local/bin/solidinvoice console doctrine:query:sql \
-        "SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_name='users' ORDER BY ordinal_position" --no-ansi || true
-    /usr/local/bin/solidinvoice console security:hash-password testpass123 --no-ansi || true
+    /usr/local/bin/solidinvoice console doctrine:query:dql \
+        "SELECT u.email, u.enabled, u.verified FROM SolidInvoice\\UserBundle\\Entity\\User u" --no-ansi || true
     /usr/local/bin/solidinvoice console solidinvoice:is-installed --no-ansi \
         && echo "SI_DEBUG is-installed: yes" || echo "SI_DEBUG is-installed: no"
 fi
