@@ -21,6 +21,15 @@
 set -u
 
 export SOLIDINVOICE_PORT="${PORT:-8765}"
+# Point the app at the Postgres companion via env (real env vars
+# override the secrets vault). Without this, the CLI installer
+# writes the pgsql URL to the vault but its migration/admin steps
+# still run against the default SQLite connection in the same
+# process — install "succeeds", the web app then boots against an
+# empty Postgres and serves the wizard (proven in e2e 2026-12-23).
+if [ -n "${PG_PASSWORD:-}" ]; then
+    export SOLIDINVOICE_DATABASE_URL="pgsql://solidinvoice:${PG_PASSWORD}@${PG_HOST:-postgres}:5432/solidinvoice"
+fi
 mkdir -p /etc/solidinvoice
 MARKER=/etc/solidinvoice/.railway-installed
 
