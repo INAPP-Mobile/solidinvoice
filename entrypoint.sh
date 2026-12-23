@@ -101,13 +101,5 @@ if [ -f "$MARKER" ]; then
     export SOLIDINVOICE_INSTALLED=1
 fi
 
-if [ -n "${SI_DEBUG:-}" ]; then
-    echo "SI_DEBUG config dir:"; ls -la /etc/solidinvoice
-    /usr/local/bin/solidinvoice console doctrine:query:dql \
-        "SELECT u.email, u.enabled, u.verified, LENGTH(u.password) AS pwlen, SUBSTRING(u.password, 1, 7) AS pwprefix FROM SolidInvoice\\UserBundle\\Entity\\User u" --no-ansi || true
-    echo "SI_DEBUG admin pw len: ${#ADMIN_PASSWORD}"
-    /usr/local/bin/solidinvoice console solidinvoice:is-installed --no-ansi \
-        && echo "SI_DEBUG is-installed: yes" || echo "SI_DEBUG is-installed: no"
-fi
 
 exec /usr/local/bin/solidinvoice run --disable-https

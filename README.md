@@ -19,8 +19,9 @@ Two services, zero fields to fill in. The template generates your
 admin password at deploy and installs itself on first boot: after
 the service is up, open its **Variables** tab, read
 `ADMIN_PASSWORD`, and sign in as **`admin@solidinvoice.local`** with
-that password. Change the email and password in the app settings
-after first login.
+that password. First login runs a short onboarding (company name
+and currency, first client, first invoice). Change the email and
+password in the app settings afterwards.
 
 What gets deployed:
 

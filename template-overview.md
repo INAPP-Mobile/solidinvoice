@@ -16,7 +16,7 @@ What gets deployed:
 - **postgres** — clients, invoices, quotes, and payments with its own volume; private networking only, no public domain
 - **Zero-field deploy form** — `ADMIN_PASSWORD` is a generated 24-character secret; upstream's CLI installer runs on first boot, so there is no web wizard
 
-After deploying, read `ADMIN_PASSWORD` from the solidinvoice service Variables tab and sign in as `admin@solidinvoice.local`. Change the email and password in the app settings, set your company details, and add your first client. To email invoices, set `MAILER_DSN` to your SMTP provider's DSN.
+After deploying, read `ADMIN_PASSWORD` from the solidinvoice service Variables tab and sign in as `admin@solidinvoice.local`. First login runs a short onboarding (company name and currency, first client, first invoice); change the email and password in the app settings afterwards. To email invoices, set `MAILER_DSN` to your SMTP provider's DSN.
 
 ## Why Deploy
 
