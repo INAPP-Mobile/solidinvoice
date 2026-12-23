@@ -93,4 +93,12 @@ else
     fi
 fi
 
+# The web kernel does not pick up the installed flag from the
+# secrets vault in this image (console `is-installed` sees it, the
+# web app still serves the wizard — proven in e2e 2026-12-23), so
+# assert it via env once installation is confirmed by the marker.
+if [ -f "$MARKER" ]; then
+    export SOLIDINVOICE_INSTALLED=1
+fi
+
 exec /usr/local/bin/solidinvoice run --disable-https
