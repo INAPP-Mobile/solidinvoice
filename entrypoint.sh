@@ -73,7 +73,13 @@ else
             --admin-password="${ADMIN_PASSWORD:-}" \
             --disable-telemetry \
             $APP_URL_ARG \
-            --no-interaction --no-ansi; then
+            --no-interaction --no-ansi && \
+        /usr/local/bin/solidinvoice console solidinvoice:is-installed \
+            --no-ansi --no-interaction >/dev/null 2>&1; then
+            # The installer binary can exit 0 even when a step
+            # aborted (proven in e2e 2026-12-23), so success is
+            # judged by the installed flag in a fresh process —
+            # it is only written after migrations + admin creation.
             echo "SolidInvoice CLI installer succeeded."
             touch "$MARKER"
             break
